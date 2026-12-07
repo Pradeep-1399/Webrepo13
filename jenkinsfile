@@ -1,0 +1,61 @@
+pipeline {
+    agent any
+
+    environment {
+        AWS_REGION = 'ap-south-1'
+        TF_VAR_instance_type = 't2.micro'
+        TF_VAR_ami = 'ami-08e3b3155fc937a94'
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                // Use the SSH URL for the GitHub repository
+                git branch: 'main', 
+                    url: 'git@github.com:devopsccnaacademy/devsecops-project.git'
+            }
+        }
+
+        stage('Initialize Terraform') {
+            steps {
+                sh 'terraform init'
+            }
+        }
+
+        stage('Validate Terraform') {
+            steps {
+                sh 'terraform validate'
+            }
+        }
+
+        stage('Plan Terraform') {
+            steps {
+                sh 'terraform plan -out=tfplan'
+            }
+        }
+
+        stage('Apply Terraform') {
+            steps {
+                sh 'terraform apply -auto-approve tfplan'
+            }
+        }
+
+       stage('destroy Terraform') {
+            steps {
+                sh 'terraform destroy -auto-approve'
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        success {
+            echo 'Terraform deployment completed successfully!'
+        }
+        failure {
+            echo 'Terraform deployment failed!'
+        }
+    }
+}
